@@ -61,9 +61,11 @@
         <input type="hidden" name="id">
         <div class="field">
           <label for="fe-materia">Materia</label>
-          <div class="row-inline">
-            <select id="fe-materia" name="subjectId" required></select>
-            <button type="button" class="btn btn-ghost btn-sm" data-action="materia-rapida">+ Materia</button>
+          <select id="fe-materia" name="subjectId" required></select>
+          <div id="fe-nueva-wrap" class="nueva-materia" hidden>
+            <label for="fe-materia-nueva">Nombre de la nueva materia</label>
+            <input id="fe-materia-nueva" maxlength="80" autocomplete="off" placeholder="Ej.: Estadística I">
+            <p class="hint">Se crea al guardar la entrega, sin salir de este formulario.</p>
           </div>
         </div>
         <fieldset class="field">
@@ -187,11 +189,33 @@
     </form>
   </dialog>
 
+  <!-- Diálogo: guía para importar el calendario (v2) -->
+  <dialog id="dlg-calendario" aria-labelledby="dlg-cal-titulo">
+    <form method="dialog">
+      <div class="dlg-head">
+        <h2 id="dlg-cal-titulo">Agregar todo a tu calendario</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Cerrar">×</button>
+      </div>
+      <div class="dlg-body guia-cal">
+        <p id="guia-resumen" class="small">Pulsa «Agregar todo a mi calendario» y se descarga un solo archivo (.ics) con tus bloques de estudio y tus cierres. Luego ábrelo así:</p>
+        <h3>Android</h3>
+        <ol class="small"><li>Abre la notificación de descarga o la app «Archivos».</li><li>Toca «rutaestudio-calendario.ics» y elige Google Calendar.</li><li>Confirma con «Importar» o «Guardar».</li></ol>
+        <h3>iPhone</h3>
+        <ol class="small"><li>Después de la descarga, toca el archivo en Safari o en «Archivos».</li><li>Elige «Agregar todo» y selecciona el calendario.</li></ol>
+        <h3>Computador</h3>
+        <ol class="small"><li>Google Calendar: Configuración › Importar y exportar › Seleccionar el archivo › Importar.</li><li>Outlook: doble clic sobre el archivo descargado.</li></ol>
+        <p class="small muted">Cada cierre llega con avisos 3 días y 1 día antes; cada bloque de estudio, con un aviso 15 minutos antes.</p>
+      </div>
+      <div class="dlg-foot"><span class="spacer"></span><button type="button" class="btn btn-primary" data-close>Entendido</button></div>
+    </form>
+  </dialog>
+
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
   <input type="file" id="file-import" accept="application/json,.json" hidden>
 
   <noscript><p class="noscript">RutaEstudio necesita JavaScript activado para funcionar.</p></noscript>
 
+  <script src="config.js"></script>
   <script src="planner.js"></script>
   <script src="app.js"></script>
 </body>

@@ -323,3 +323,27 @@ details.sugerencias summary { cursor: pointer; font-weight: 700; color: var(--ro
   .nav, .topbar, .btn, .toast { display: none !important; }
   body { background: #fff; }
 }
+
+/* ===== Versión 2 ===== */
+.nueva-materia { margin-top: .55rem; padding: .65rem .75rem; border-radius: 10px; background: var(--acento-suave); display: grid; gap: .3rem; }
+.nueva-materia input { width: 100%; }
+.bloque.resaltado { outline: 3px solid #F2B705; outline-offset: 1px; background: #FFF8DB; animation: pulso 1.2s ease-in-out 2; }
+@keyframes pulso { 50% { outline-color: #E07A3F; } }
+@media (prefers-reduced-motion: reduce) { .bloque.resaltado { animation: none; } }
+.resaltado-banner { display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; }
+.cal-box { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .8rem; }
+.guia-cal h3 { font-size: .95rem; margin: .7rem 0 .2rem; }
+.guia-cal ol { margin: 0; padding-left: 1.2rem; }
+.reloj-reg { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem .9rem; }
+.reloj-ico { font-size: 1.8rem; line-height: 1; }
+.reloj-num { margin: 0; }
+.reloj-num strong { font-size: 1.6rem; }
+.reloj-num span { color: var(--texto-suave, #5B6B7F); }
+.asistente .progreso { margin: .4rem 0 .6rem; }
+.pasos { list-style: none; padding: 0; margin: 0; display: grid; gap: .45rem; }
+.pasos li { display: flex; gap: .55rem; align-items: flex-start; font-size: .92rem; }
+.pasos .check { flex: 0 0 1.35rem; height: 1.35rem; border-radius: 50%; border: 2px solid var(--acento); display: grid; place-items: center; font-size: .8rem; font-weight: 700; }
+.pasos li.ok .check { background: var(--acento); color: #0B2A33; }
+.pasos li.ok > span:last-child { text-decoration: line-through; color: #5B6B7F; }
+.premium .precio { font-size: 1.35rem; margin: .2rem 0 .4rem; color: var(--acento-texto); }
+.premium ul { padding-left: 1.2rem; }

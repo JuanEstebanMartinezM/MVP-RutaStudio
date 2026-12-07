@@ -8,6 +8,20 @@ RutaEstudio es el producto mínimo viable del proyecto de emprendimiento (Polit�
 
 ---
 
+## Novedades de la versión 2.0.0 (diciembre de 2026)
+
+Mejoras derivadas de la prueba con usuarios de la versión 1 (Tabla 22 del informe):
+
+| Hallazgo de la prueba v1 | Cambio en la v2 |
+|---|---|
+| Crear materias y registrar entregas costaba (T2) | La materia se crea desde el mismo formulario de la entrega («➕ Nueva materia…») y un asistente de 3 pasos guía el primer uso |
+| Costaba ubicar los bloques de una entrega en el plan (T3) | Botón **Ver en el plan** en cada entrega y en el aviso de registro: abre la semana correcta y resalta los bloques y el cierre |
+| Exportar recordatorios era confuso (T5) | Un solo botón **📅 Agregar todo a mi calendario** (bloques + cierres) y guía para Android, iPhone y computador |
+| El tiempo de registro no se identificaba (T6) | Panel **Tiempo de registro** separado de los porcentajes («1,2 min por entrega») con la meta de 5 min |
+| Disposición a pagar incierta (H5) | Tarjeta **Plan Premium (COP 9.900 al mes)** con botón de lista de espera |
+| — | Service worker «red primero» para que cada versión llegue de inmediato; enlaces editables en `config.js` |
+
+
 ## 1. Qué hace
 
 | Función | Descripción |

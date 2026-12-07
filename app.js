@@ -8,8 +8,13 @@
   // ===== Configuración =====
   // URL del formulario de retroalimentación (Google Forms, Microsoft Forms, etc.).
   // Mientras sea "#", el botón muestra un aviso de que pronto se configurará.
-  var FEEDBACK_URL = 'https://forms.gle/pcZnAhBVJJZ9Fant6';
-  var APP_VERSION = '1.0.0';
+  // v2: las URL se leen de config.js (editable desde GitHub sin tocar el código)
+  var CFG = window.RUTA_CONFIG || {};
+  var FEEDBACK_URL = CFG.FEEDBACK_URL || 'https://forms.gle/pcZnAhBVJJZ9Fant6';
+  var WAITLIST_URL = CFG.WAITLIST_URL || FEEDBACK_URL;
+  var PREMIUM_PRICE = CFG.PREMIUM_PRICE || 'COP 9.900 al mes';
+  var APP_VERSION = '2.0.0';
+  var NEW_SUBJECT = '__nueva__';
   var STORAGE_KEY = 'rutaestudio:v1';
   var LOCALE = 'es-CO';
 
@@ -24,7 +29,7 @@
 
   // ===== Estado =====
   var state = load();
-  var ui = { view: null, weekOffset: 0, entregasTab: 'entregas', filtroEstado: 'pendientes', filtroMateria: '', horarioSemana: 0, showPast: false, firstRender: true };
+  var ui = { view: null, weekOffset: 0, entregasTab: 'entregas', filtroEstado: 'pendientes', filtroMateria: '', horarioSemana: 0, showPast: false, firstRender: true, highlight: null };
   var planCache = null;
   var undoSnapshot = null;
   var deferredInstall = null;
@@ -240,6 +245,7 @@
     var view = currentRoute();
     var changed = ui.view !== view;
     ui.view = view;
+    if (view !== 'plan') ui.highlight = null;
     document.body.classList.toggle('sin-nav', view === 'bienvenida');
     VIEWS.forEach(function (v) { $('#view-' + v).hidden = v !== view; });
     $all('#nav a').forEach(function (a) {
@@ -282,7 +288,7 @@
       '<form id="form-perfil-nuevo" novalidate>' +
       '<div class="field"><label for="pn-nombre">Nombre</label><input id="pn-nombre" name="name" required maxlength="60" autocomplete="given-name" value="' + esc(p.name) + '"></div>' +
       '<div class="field"><label for="pn-correo">Correo (opcional)</label><input id="pn-correo" name="email" type="email" maxlength="120" autocomplete="email" value="' + esc(p.email) + '">' +
-      '<p class="hint">Solo se guarda en tu dispositivo. Lo usaremos para recordatorios por correo en una próxima versión.</p></div>' +
+      '<p class="hint">Solo se guarda en tu dispositivo. Lo usaremos para avisos del plan Premium cuando esté disponible.</p></div>' +
       '<div class="field"><label for="pn-programa">Programa académico (opcional)</label><input id="pn-programa" name="program" maxlength="120" list="dl-programas" value="' + esc(p.program) + '">' +
       '<datalist id="dl-programas"><option value="Administración de Empresas (virtual)"><option value="Ingeniería de Software (virtual)"><option value="Ingeniería Industrial (virtual)"><option value="Contaduría Pública (virtual)"><option value="Psicología (virtual)"><option value="Tecnología en Desarrollo de Software (virtual)"></datalist></div>' +
       '<div class="privacidad" id="aviso-privacidad"><strong>Tu privacidad primero.</strong> Tus datos (perfil, materias, entregas y horario) se guardan <strong>solo en este navegador</strong>; no se envían a ningún servidor. ' +
@@ -379,7 +385,8 @@
         '<div class="meta"><span>' + esc(s.name) + '</span><span>' + esc(fCierre(due)) + '</span><span>' + esc(relativo(due)) + '</span></div>' +
         '<div class="fila"><span class="' + semClass(r.risk) + '" title="' + esc(r.reason) + '">' + RISK_LABEL[r.risk] + '</span>' + aviso +
         '<span class="small muted">' + esc(r.reason) + '</span></div>' +
-        '<div class="acciones"><a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="' + esc(gcalLink(t)) + '">Agregar a Google Calendar</a>' +
+        '<div class="acciones"><button class="btn btn-ghost btn-sm" data-action="ver-en-plan" data-id="' + esc(t.id) + '">Ver en el plan</button>' +
+        '<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="' + esc(gcalLink(t)) + '">Google Calendar</a>' +
         '<button class="btn btn-ghost btn-sm" data-action="editar-entrega" data-id="' + esc(t.id) + '">Editar</button></div>' +
         '</div></li>';
     }).join('') + '</ul>';
@@ -389,12 +396,10 @@
     var st = progressStats();
     var ws = weekStats(P.startOfWeek(new Date()));
     var pctHoras = ws.availableMin ? Math.min(100, Math.round(ws.plannedMin / ws.availableMin * 100)) : 0;
-    var reg = st.avgRegMs === null ? 'Sin datos' : (st.avgRegMs < 60000 ? Math.round(st.avgRegMs / 1000) + ' s' : (Math.round(st.avgRegMs / 6000) / 10).toString().replace('.', ',') + ' min');
     return '<div class="kpis">' +
       '<div class="kpi"><strong>' + (st.pct === null ? '—' : st.pct + ' %') + '</strong><span>Entregas completadas a tiempo (' + st.onTime + ' de ' + st.closed + ' cerradas)</span></div>' +
       '<div class="kpi"><strong>' + st.done + '/' + st.total + '</strong><span>Entregas completadas en total</span></div>' +
       '<div class="kpi"><strong>' + esc(fHoras(ws.doneMin)) + '</strong><span>Estudiadas esta semana</span></div>' +
-      '<div class="kpi"><strong>' + esc(reg) + '</strong><span>Tiempo promedio para registrar una entrega (meta: &lt; 5 min)</span></div>' +
       '</div>' +
       '<div class="barra-horas"><div class="fila"><strong class="small">Horas planificadas vs. disponibles esta semana</strong>' +
       '<span class="small muted" style="margin-left:auto">' + esc(fHoras(ws.plannedMin)) + ' de ' + esc(fHoras(ws.availableMin)) + '</span></div>' +
@@ -403,6 +408,60 @@
       '<div class="conteo-sem"><div class="c-verde"><strong>' + st.counts.verde + '</strong>A tiempo</div>' +
       '<div class="c-amarillo"><strong>' + st.counts.amarillo + '</strong>Atención</div>' +
       '<div class="c-rojo"><strong>' + st.counts.rojo + '</strong>En riesgo</div></div>';
+  }
+
+  // v2: indicador del tiempo de registro, separado de los porcentajes (Tabla 22, T6)
+  function fDur(ms) {
+    if (ms < 60000) return Math.max(1, Math.round(ms / 1000)) + ' s';
+    return (Math.round(ms / 6000) / 10).toString().replace('.', ',') + ' min';
+  }
+  function registroHtml() {
+    var st = progressStats();
+    var regs = state.metrics.registrations;
+    if (st.avgRegMs === null) {
+      return '<p class="small muted" style="margin:0">Aún no hay registros. Cuando agregues una entrega, aquí verás cuánto tardaste (meta: menos de 5 min por entrega).</p>';
+    }
+    var ok = st.avgRegMs < 5 * 60000;
+    var last = regs[regs.length - 1];
+    return '<div class="reloj-reg"><span class="reloj-ico" aria-hidden="true">⏱</span><div>' +
+      '<p class="reloj-num"><strong>' + esc(fDur(st.avgRegMs)) + '</strong> <span>por entrega</span></p>' +
+      '<p class="small muted" style="margin:0">Tiempo promedio para registrar una entrega · ' + st.regs + ' registro' + (st.regs === 1 ? '' : 's') +
+      (last ? ' · último: ' + esc(fDur(last.ms / (last.count || 1))) : '') + '</p></div>' +
+      '<span class="sem ' + (ok ? 'sem-verde' : 'sem-rojo') + '">' + (ok ? 'Cumple la meta (&lt; 5 min)' : 'Supera la meta de 5 min') + '</span></div>';
+  }
+
+  // v2: asistente de primera vez con pasos marcados
+  function setupSteps() {
+    return [
+      { ok: state.subjects.length > 0, html: state.subjects.length ? 'Materias registradas (' + state.subjects.length + ')' : '<button class="link-btn" data-action="nueva-materia">Agrega tus materias</button> <span class="muted">(o créalas al registrar la entrega)</span>' },
+      { ok: !!state.horarioOk, html: state.horarioOk ? 'Horario de trabajo configurado' : '<a href="#/horario">Revisa tu horario de trabajo</a> · <button class="link-btn" data-action="horario-ok">Mi horario ya está bien</button>' },
+      { ok: state.tasks.length > 0, html: state.tasks.length ? 'Entregas registradas (' + state.tasks.length + ')' : '<button class="link-btn" data-action="nueva-entrega">Registra tu primera entrega</button> o usa «Semana tipo»' }
+    ];
+  }
+  function asistenteHtml() {
+    if (state.demo) return '';
+    var steps = setupSteps();
+    var done = steps.filter(function (x) { return x.ok; }).length;
+    if (done === steps.length) return '';
+    return '<section class="alerta alerta-info asistente"><h2>Empieza en 3 pasos · ' + done + ' de 3 listos</h2>' +
+      '<div class="progreso" role="progressbar" aria-label="Pasos completados" aria-valuemin="0" aria-valuemax="3" aria-valuenow="' + done + '"><span style="width:' + Math.round(done / 3 * 100) + '%"></span></div>' +
+      '<ol class="pasos">' + steps.map(function (x) { return '<li class="' + (x.ok ? 'ok' : '') + '"><span class="check" aria-hidden="true">' + (x.ok ? '✓' : '') + '</span><span>' + x.html + '</span></li>'; }).join('') + '</ol></section>';
+  }
+
+  function novedadesHtml() {
+    if (state.seenV2 || !state.profile) return '';
+    return '<section class="alerta alerta-amarilla novedades"><h2>Novedades de la versión 2</h2><ul class="small">' +
+      '<li>Crea la materia desde el mismo formulario de la entrega.</li>' +
+      '<li>Botón «Ver en el plan» en cada entrega para ubicar sus bloques de estudio.</li>' +
+      '<li>Un solo botón «Agregar todo a mi calendario», con guía para Android, iPhone y computador.</li>' +
+      '<li>Indicador claro del tiempo que tardas en registrar una entrega.</li>' +
+      '<li>Plan Premium (' + esc(PREMIUM_PRICE) + ') con lista de espera.</li></ul>' +
+      '<button class="btn btn-ghost btn-sm" data-action="cerrar-novedades">Entendido</button></section>';
+  }
+
+  function calendarioHtml(compact) {
+    return '<div class="cal-box"><button class="btn btn-primary' + (compact ? ' btn-sm' : '') + '" data-action="ics-todo">📅 Agregar todo a mi calendario</button>' +
+      '<button class="link-btn small" data-action="guia-calendario">¿Cómo se importa?</button></div>';
   }
 
   function hoyHtml(plan) {
@@ -423,7 +482,7 @@
       '<div class="view-head"><div><h1>Hola, ' + esc(p.name) + '</h1><p class="muted" style="margin:0">' + esc(cap(F.diaLargo.format(new Date()))) + '</p></div>' +
       '<div class="acciones"><button class="btn btn-primary" data-action="nueva-entrega">+ Nueva entrega</button></div></div>' +
       (state.demo ? '<p class="alerta alerta-info small" style="padding:.6rem .9rem">Estás viendo datos de demostración (perfil de Andrés, call center con turnos rotativos). Puedes borrarlos en Perfil.</p>' : '') +
-      (!state.subjects.length ? '<section class="alerta alerta-info"><h2>Empieza en 3 pasos</h2><ol class="small"><li><button class="link-btn" data-action="nueva-materia">Agrega tus materias</button></li><li><a href="#/horario">Configura tu horario de trabajo</a></li><li><button class="link-btn" data-action="nueva-entrega">Registra tus entregas</button> o usa «Semana tipo»</li></ol></section>' : '') +
+      novedadesHtml() + asistenteHtml() +
       shortfallHtml(plan, true) +
       overdueHtml() +
       '<div class="inicio-grid"><div>' +
@@ -431,13 +490,14 @@
       '<p class="small muted" style="margin:.7rem 0 0">Verde: cabe con holgura · Amarillo: cabe justo o cierra en menos de 72 h · Rojo: no cabe antes del cierre o está vencida.</p></section>' +
       '<section class="card" aria-labelledby="h-hoy"><div class="card-head"><h2 id="h-hoy">Hoy toca estudiar</h2><div class="acciones"><a class="btn btn-ghost btn-sm" href="#/plan">Ver plan semanal</a></div></div>' + hoyHtml(plan) + '</section>' +
       '<section class="card" aria-labelledby="h-prog" id="panel-progreso"><div class="card-head"><h2 id="h-prog">Tu progreso</h2></div>' + progresoHtml() + '</section>' +
+      '<section class="card" aria-labelledby="h-reg" id="panel-registro"><div class="card-head"><h2 id="h-reg">Tiempo de registro</h2></div>' + registroHtml() + '</section>' +
       '</div><div>' +
       '<section class="card" aria-labelledby="h-prox" id="proximos-cierres"><div class="card-head"><h2 id="h-prox">Próximos cierres y recordatorios</h2></div>' +
       '<div class="alerta alerta-info small" style="padding:.6rem .8rem">' +
       '<strong>Recordatorios:</strong> ' + esc(notifState.text) + ' ' +
       (notifState.canAsk ? '<button class="btn btn-accent btn-sm" data-action="notificaciones">Activar notificaciones</button> ' : '') +
-      '<div class="fila" style="margin-top:.5rem"><button class="btn btn-ghost btn-sm" data-action="ics-entregas">Exportar entregas (.ics)</button><button class="btn btn-ghost btn-sm" data-action="ics-plan">Exportar plan (.ics)</button></div>' +
-      '<p style="margin:.4rem 0 0">El archivo .ics se importa en Google Calendar u Outlook con avisos 3 días y 1 día antes de cada cierre.</p></div>' +
+      '<div style="margin-top:.5rem">' + calendarioHtml(true) + '</div>' +
+      '<p style="margin:.4rem 0 0">Incluye tus bloques de estudio y los cierres, con avisos 3 días y 1 día antes.</p></div>' +
       proximosHtml(plan, 8) + '</section>' +
       '</div></div>';
   };
@@ -448,13 +508,38 @@
   function blockHtml(b) {
     var t = task(b.taskId) || { title: '(entrega eliminada)', subjectId: null };
     var s = subj(t.subjectId);
-    return '<li class="bloque' + (b.inMargin ? ' margen' : '') + '" style="--c:' + esc(s.color) + '">' +
+    return '<li class="bloque' + (b.inMargin ? ' margen' : '') + (ui.highlight === b.taskId ? ' resaltado' : '') + '" style="--c:' + esc(s.color) + '">' +
       '<span class="hora">' + esc(fRango(b.start, b.end)) + ' · ' + esc(fHoras(b.minutes)) + '</span>' +
       '<span class="que">' + esc(t.title) + '</span>' +
       '<span class="materia"><span class="materia-dot" style="--c:' + esc(s.color) + '" aria-hidden="true"></span>' + esc(s.name) + '</span>' +
       (b.inMargin ? '<span class="materia"><strong>Usa tu margen de seguridad</strong></span>' : '') +
       '<button class="btn btn-ghost btn-sm" data-action="bloque-hecho" data-task="' + esc(b.taskId) + '" data-start="' + b.start + '" data-end="' + b.end + '" aria-label="Marcar como hecho: ' + esc(t.title) + ', ' + esc(fRango(b.start, b.end)) + '">✓ Hecho</button>' +
       '</li>';
+  }
+
+  function highlightBanner() {
+    if (!ui.highlight) return '';
+    var t = task(ui.highlight); if (!t) return '';
+    var n = getPlan().blocks.filter(function (b) { return b.taskId === t.id; }).length;
+    return '<div class="alerta alerta-info small resaltado-banner" role="status"><strong>Mostrando «' + esc(t.title) + '»</strong> · ' + n + ' bloque' + (n === 1 ? '' : 's') + ' de estudio resaltado' + (n === 1 ? '' : 's') + ' y su cierre. ' +
+      '<button class="link-btn" data-action="quitar-resaltado">Quitar resaltado</button></div>';
+  }
+
+  function verEnPlan(id) {
+    var t = task(id); if (!t) return;
+    var plan = getPlan();
+    var blocks = plan.blocks.filter(function (b) { return b.taskId === id; });
+    var target = blocks.length ? blocks[0].start : new Date(t.due).getTime();
+    var w0 = P.startOfWeek(new Date()).getTime(), wt = P.startOfWeek(new Date(target)).getTime();
+    ui.weekOffset = Math.round((wt - w0) / (7 * DAY));
+    ui.highlight = id;
+    if (target < Date.now()) ui.showPast = true;
+    if (!blocks.length) toast(t.done ? 'Esta entrega ya está completada: te mostramos su cierre.' : 'Esta entrega no tiene bloques pendientes; te mostramos su cierre.');
+    go('plan');
+    setTimeout(function () {
+      var el = $('#view-plan .resaltado');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 80);
   }
 
   RENDER.plan = function (el) {
@@ -493,7 +578,7 @@
         var due = new Date(t.due).getTime();
         if (due >= dStart && due < dEnd) {
           var r = plan.tasks[t.id] || { risk: 'verde' };
-          items.push({ t: due, html: '<li class="bloque cierre"><span class="hora">' + esc(fHora(due)) + ' · Cierre</span><span class="que">' + esc(t.title) + '</span><span class="materia">' + esc(subj(t.subjectId).name) + ' · <span class="' + semClass(r.risk) + '">' + RISK_LABEL[r.risk] + '</span></span></li>' });
+          items.push({ t: due, html: '<li class="bloque cierre' + (ui.highlight === t.id ? ' resaltado' : '') + '"><span class="hora">' + esc(fHora(due)) + ' · Cierre</span><span class="que">' + esc(t.title) + '</span><span class="materia">' + esc(subj(t.subjectId).name) + ' · <span class="' + semClass(r.risk) + '">' + RISK_LABEL[r.risk] + '</span></span></li>' });
         }
       });
       items.sort(function (a, b) { return a.t - b.t; });
@@ -508,8 +593,9 @@
     }
     el.innerHTML =
       '<div class="view-head"><h1>Plan semanal</h1><div class="acciones">' +
-      '<button class="btn btn-ghost" data-action="ics-plan">Exportar plan (.ics)</button>' +
-      '<button class="btn btn-primary" data-action="nueva-entrega">+ Nueva entrega</button></div></div>' +
+      calendarioHtml(false) +
+      '<button class="btn btn-ghost" data-action="nueva-entrega">+ Nueva entrega</button></div></div>' +
+      highlightBanner() +
       '<div class="semana-nav" role="group" aria-label="Navegar entre semanas">' +
       '<button class="btn btn-ghost btn-sm" data-action="semana-prev" aria-label="Semana anterior">‹<span class="txt"> Anterior</span></button>' +
       '<span class="rango" aria-live="polite">' + esc(F.fecha.format(weekStart)) + ' – ' + esc(F.fecha.format(weekEnd)) + '</span>' +
@@ -569,6 +655,7 @@
             (!t.done && r.reason ? '<p class="small muted" style="margin:.3rem 0 0">' + esc(r.reason) + (r.missingMin && !r.overdue ? ': faltan ' + esc(fHoras(r.missingMin)) : '') + '</p>' : '') +
             '<div class="acciones">' +
             '<button class="btn btn-ghost btn-sm" data-action="toggle-completada" data-id="' + esc(t.id) + '">' + (t.done ? 'Marcar pendiente' : '✓ Completada') + '</button>' +
+            '<button class="btn btn-ghost btn-sm" data-action="ver-en-plan" data-id="' + esc(t.id) + '">Ver en el plan</button>' +
             '<button class="btn btn-ghost btn-sm" data-action="editar-entrega" data-id="' + esc(t.id) + '">Editar</button>' +
             (!t.done ? '<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="' + esc(gcalLink(t)) + '">Google Calendar</a>' : '') +
             '</div></div></li>';
@@ -696,8 +783,13 @@
       '<section class="card" aria-labelledby="h-rec"><h2 id="h-rec">Recordatorios</h2>' +
       '<p class="small">' + esc(ns.text) + '</p>' +
       (ns.canAsk ? '<button class="btn btn-accent" data-action="notificaciones">Activar notificaciones</button>' : '') +
-      '<div class="fila" style="margin-top:.7rem;display:flex;flex-wrap:wrap;gap:.5rem"><button class="btn btn-ghost" data-action="ics-entregas">Exportar entregas (.ics)</button><button class="btn btn-ghost" data-action="ics-plan">Exportar plan (.ics)</button></div>' +
-      '<p class="small muted" style="margin-top:.6rem">Importa el archivo en Google Calendar (Configuración › Importar) u Outlook. Cada cierre trae avisos 3 días y 1 día antes. Los recordatorios por correo llegarán en la versión 2.</p></section>' +
+      '<div style="margin-top:.7rem">' + calendarioHtml(false) + '</div>' +
+      '<p class="small muted" style="margin-top:.6rem">Un solo archivo con tus bloques de estudio y tus cierres. Cada cierre trae avisos 3 días y 1 día antes. <button class="link-btn" data-action="ics-entregas">Exportar solo los cierres</button></p></section>' +
+      '<section class="card premium" aria-labelledby="h-prem"><h2 id="h-prem">Plan Premium <span class="tag">Próximamente</span></h2>' +
+      '<p class="precio"><strong>' + esc(PREMIUM_PRICE) + '</strong></p>' +
+      '<ul class="small"><li>Recordatorios por WhatsApp antes de cada cierre</li><li>Estadísticas de cumplimiento por materia y por semestre</li><li>Grupos de compromiso con compañeros</li><li>Sincronización entre celular y computador</li></ul>' +
+      '<p class="small muted">El plan gratuito seguirá incluyendo el plan semanal, el semáforo y los recordatorios del calendario.</p>' +
+      '<button class="btn btn-accent" data-action="lista-espera">Quiero unirme a la lista de espera</button></section>' +
       '<section class="card" aria-labelledby="h-op"><h2 id="h-op">Tu opinión nos ayuda</h2><p class="small">Estamos validando RutaEstudio con estudiantes que trabajan. Cuéntanos qué te sirvió y qué no.</p>' +
       '<button class="btn btn-accent" data-action="feedback">Danos tu opinión</button></section>' +
       '</div><div>' +
@@ -712,7 +804,7 @@
       '<p class="small">RutaEstudio funciona sin conexión y puedes instalarla en tu celular o computador.</p>' +
       '<button class="btn btn-primary" data-action="instalar" id="btn-instalar"' + (deferredInstall ? '' : ' hidden') + '>Instalar RutaEstudio</button>' +
       '<p class="small muted" id="txt-instalar"' + (deferredInstall ? ' hidden' : '') + '>Para instalarla usa el menú del navegador: «Agregar a pantalla de inicio» o «Instalar aplicación».</p>' +
-      '<p class="small muted">Versión ' + APP_VERSION + ' (MVP) · Proyecto de emprendimiento, Politécnico Grancolombiano.</p></section>' +
+      '<p class="small muted">Versión ' + APP_VERSION + ' (MVP, segunda versión) · Proyecto de emprendimiento, Politécnico Grancolombiano.</p></section>' +
       '</div></div>';
     $('#form-perfil').addEventListener('submit', function (e) {
       e.preventDefault();
@@ -731,26 +823,34 @@
   // --- Entrega ---
   var feState = { started: 0, autoTitle: '', hoursTouched: false, returnTo: null };
 
-  function fillSubjectSelect(sel, selected) {
+  function fillSubjectSelect(sel, selected, allowNew) {
     sel.innerHTML = state.subjects.map(function (s) {
       return '<option value="' + esc(s.id) + '"' + (s.id === selected ? ' selected' : '') + '>' + esc(s.name) + '</option>';
-    }).join('');
+    }).join('') + (allowNew ? '<option value="' + NEW_SUBJECT + '"' + (selected === NEW_SUBJECT ? ' selected' : '') + '>➕ Nueva materia…</option>' : '');
+  }
+
+  function toggleNuevaMateria() {
+    var nueva = $('#fe-materia').value === NEW_SUBJECT;
+    $('#fe-nueva-wrap').hidden = !nueva;
+    if (nueva) setTimeout(function () { $('#fe-materia-nueva').focus(); }, 40);
+  }
+
+  function nextColor() {
+    var used = state.subjects.map(function (x) { return x.color; });
+    return COLORS.find(function (c) { return used.indexOf(c) < 0; }) || COLORS[state.subjects.length % COLORS.length];
   }
 
   function openEntrega(id, subjectId) {
     var d = $('#dlg-entrega'), f = $('#form-entrega');
-    if (!state.subjects.length) {
-      toast('Primero agrega una materia.');
-      openMateria(null, function () { openEntrega(id, subjectId); });
-      return;
-    }
     var t = id ? task(id) : null;
     f.reset();
     $('#fe-error').textContent = '';
     $('#dlg-entrega-titulo').textContent = t ? 'Editar entrega' : 'Nueva entrega';
     $('#fe-eliminar').hidden = !t;
-    var lastSubject = subjectId || (t && t.subjectId) || state.lastSubjectId || state.subjects[0].id;
-    fillSubjectSelect($('#fe-materia'), lastSubject);
+    var lastSubject = subjectId || (t && t.subjectId) || state.lastSubjectId || (state.subjects[0] && state.subjects[0].id) || NEW_SUBJECT;
+    if (lastSubject !== NEW_SUBJECT && !state.subjects.some(function (s) { return s.id === lastSubject; })) lastSubject = state.subjects[0] ? state.subjects[0].id : NEW_SUBJECT;
+    fillSubjectSelect($('#fe-materia'), lastSubject, true);
+    toggleNuevaMateria();
     var type = t ? t.type : (state.lastType || 'Foro');
     $('#fe-tipos').innerHTML = TYPES.map(function (x) {
       return '<label class="chip"><input type="radio" class="sr-only" name="type" value="' + x + '"' + (x === type ? ' checked' : '') + '>' + x + '</label>';
@@ -794,7 +894,7 @@
     var f = $('#form-entrega');
     if (feState.editing) return;
     if (f.title.value && f.title.value !== feState.autoTitle) return;
-    var type = currentType(), sid = f.subjectId.value;
+    var type = currentType(), sid = f.subjectId.value === NEW_SUBJECT ? '' : f.subjectId.value;
     var n = state.tasks.filter(function (t) { return t.subjectId === sid && t.type === type; }).length + 1;
     var title = type === 'Otro' ? '' : type + ' ' + n;
     f.title.value = title; feState.autoTitle = title;
@@ -815,17 +915,28 @@
     var f = e.target, err = $('#fe-error');
     var title = f.title.value.trim();
     if (!f.subjectId.value) { err.textContent = 'Elige una materia.'; return; }
+    var newSubjName = '';
+    if (f.subjectId.value === NEW_SUBJECT) {
+      newSubjName = $('#fe-materia-nueva').value.trim();
+      if (!newSubjName) { err.textContent = 'Escribe el nombre de la nueva materia.'; $('#fe-materia-nueva').focus(); return; }
+    }
     if (!title) { err.textContent = 'Escribe un título para la entrega.'; f.title.focus(); return; }
     if (!f.date.value) { err.textContent = 'Elige la fecha de cierre.'; f.date.focus(); return; }
     var est = num(f.estHours.value, NaN), spent = num(f.spentHours.value, 0);
     if (!(est > 0)) { err.textContent = 'Las horas estimadas deben ser mayores que 0.'; f.estHours.focus(); return; }
     if (spent < 0) { err.textContent = 'Las horas invertidas no pueden ser negativas.'; f.spentHours.focus(); return; }
     var due = fromInputs(f.date.value, f.time.value || '23:55');
+    var subjectId = f.subjectId.value;
+    if (subjectId === NEW_SUBJECT) {
+      var ex = state.subjects.find(function (s) { return s.name.toLowerCase() === newSubjName.toLowerCase(); });
+      if (ex) subjectId = ex.id;
+      else { var ns = { id: uid(), name: newSubjName, color: nextColor() }; state.subjects.push(ns); subjectId = ns.id; }
+    }
     var id = f.id.value;
     var isNew = !id;
     var t = isNew ? { id: uid(), createdAt: new Date().toISOString() } : task(id);
     var wasDone = !!t.done;
-    t.subjectId = f.subjectId.value; t.title = title; t.type = currentType();
+    t.subjectId = subjectId; t.title = title; t.type = currentType();
     t.due = due.toISOString(); t.estHours = est; t.spentHours = spent; t.done = f.done.checked;
     if (t.done && !wasDone) t.completedAt = new Date().toISOString();
     if (!t.done) t.completedAt = null;
@@ -838,7 +949,7 @@
     closeDialog($('#dlg-entrega'));
     var r = getPlan().tasks[t.id];
     var secs = isNew && feState.started ? Math.round((Date.now() - feState.started) / 1000) : null;
-    toast((isNew ? 'Entrega registrada' + (secs !== null ? ' en ' + secs + ' s' : '') : 'Entrega actualizada') + '. Semáforo: ' + RISK_LABEL[r.risk] + '.');
+    toast((isNew ? 'Entrega registrada' + (secs !== null ? ' en ' + fDur(secs * 1000) : '') : 'Entrega actualizada') + (newSubjName ? ' (materia «' + newSubjName + '» creada)' : '') + '. Semáforo: ' + RISK_LABEL[r.risk] + '.', 'Ver en el plan', function () { verEnPlan(t.id); });
     render();
   }
 
@@ -1067,6 +1178,10 @@
     }
     window.open(FEEDBACK_URL, '_blank', 'noopener');
   }
+  function openUrl(u) {
+    if (!u || u === '#') { toast('Muy pronto abriremos la lista de espera. ¡Gracias por tu interés!'); return; }
+    window.open(u, '_blank', 'noopener');
+  }
 
   // ===== Calendario (.ics y Google Calendar) =====
   function icsDate(t) {
@@ -1117,7 +1232,7 @@
     download('rutaestudio-entregas.ics', icsCalendar('RutaEstudio · Entregas', events), 'text/calendar;charset=utf-8');
     toast('Se exportaron ' + events.length + ' entregas con avisos 3 días y 1 día antes.');
   }
-  function exportIcsPlan() {
+  function exportIcsPlan(showGuide) {
     var plan = getPlan();
     var now = Date.now();
     var events = plan.blocks.map(function (b) {
@@ -1138,8 +1253,9 @@
       });
     });
     if (!events.length) { toast('No hay bloques ni entregas para exportar.'); return; }
-    download('rutaestudio-plan.ics', icsCalendar('RutaEstudio · Plan de estudio', events), 'text/calendar;charset=utf-8');
-    toast('Plan exportado: ' + plan.blocks.length + ' bloques de estudio y sus cierres.');
+    download('rutaestudio-calendario.ics', icsCalendar('RutaEstudio · Plan de estudio', events), 'text/calendar;charset=utf-8');
+    toast('Listo: ' + plan.blocks.length + ' bloques de estudio y ' + (events.length - plan.blocks.length) + ' cierres en un solo archivo.');
+    if (showGuide) { $('#guia-resumen').textContent = 'Se descargó «rutaestudio-calendario.ics» con ' + plan.blocks.length + ' bloques y ' + (events.length - plan.blocks.length) + ' cierres. Ábrelo así:'; openDialog($('#dlg-calendario')); }
   }
   function gcalLink(t) {
     var due = new Date(t.due).getTime(), s = subj(t.subjectId);
@@ -1234,10 +1350,6 @@
       case 'toggle-completada': toggleDone(id); break;
       case 'nueva-materia': openMateria(null); break;
       case 'editar-materia': openMateria(id); break;
-      case 'materia-rapida':
-        closeDialog($('#dlg-entrega'));
-        openMateria(null, function (s) { openEntrega(null, s.id); });
-        break;
       case 'semana-tipo': openSemanaTipo(el.getAttribute('data-subject')); break;
       case 'bloque-hecho': markBlockDone(el.getAttribute('data-task'), Number(el.getAttribute('data-start')), Number(el.getAttribute('data-end'))); break;
       case 'semana-prev': ui.weekOffset--; render(); break;
@@ -1246,7 +1358,13 @@
       case 'ver-pasados': ui.showPast = !ui.showPast; render(); var bp = $('.btn-pasados'); if (bp) bp.focus(); break;
       case 'tab': ui.entregasTab = el.getAttribute('data-tab'); render(); var tb = $('#tab-' + ui.entregasTab); if (tb) tb.focus(); break;
       case 'ics-entregas': exportIcsEntregas(); break;
-      case 'ics-plan': exportIcsPlan(); break;
+      case 'ics-plan': case 'ics-todo': exportIcsPlan(true); break;
+      case 'guia-calendario': openDialog($('#dlg-calendario')); break;
+      case 'ver-en-plan': verEnPlan(id); break;
+      case 'quitar-resaltado': ui.highlight = null; render(); break;
+      case 'horario-ok': state.horarioOk = true; save(); render(); toast('Perfecto. Puedes cambiar tu horario cuando quieras en «Horario».'); break;
+      case 'cerrar-novedades': state.seenV2 = true; save(); render(); break;
+      case 'lista-espera': openUrl(WAITLIST_URL); break;
       case 'notificaciones': requestNotif(); break;
       case 'exportar-json': exportJson(); break;
       case 'importar-json': $('#file-import').click(); break;
@@ -1259,6 +1377,7 @@
         var tgt = scheduleTarget(el.getAttribute('data-scope'), el.getAttribute('data-key'), true);
         tgt.work = tgt.work || [];
         tgt.work.push({ start: '08:00', end: '17:00' });
+        state.horarioOk = true;
         save(); render();
         var inputs = $all('input[data-key="' + el.getAttribute('data-key') + '"][data-field="start"]');
         if (inputs.length) inputs[inputs.length - 1].focus();
@@ -1282,7 +1401,7 @@
 
   document.addEventListener('change', function (e) {
     var t = e.target;
-    if (t.closest('#view-horario')) { onHorarioChange(e); return; }
+    if (t.closest('#view-horario')) { state.horarioOk = true; onHorarioChange(e); return; }
     var filt = t.getAttribute('data-filter');
     if (filt === 'estado') { ui.filtroEstado = t.value; render(); $('#filtro-estado').focus(); return; }
     if (filt === 'materia') { ui.filtroMateria = t.value; render(); $('#filtro-materia').focus(); return; }
@@ -1291,7 +1410,7 @@
         if (!feState.hoursTouched) $('#fe-horas').value = P.DEFAULT_HOURS_BY_TYPE[t.value];
         autoTitle();
       }
-      if (t.name === 'subjectId') autoTitle();
+      if (t.name === 'subjectId') { toggleNuevaMateria(); autoTitle(); }
       if (t.name === 'estHours') feState.hoursTouched = true;
     }
   });
