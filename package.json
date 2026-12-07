@@ -1,0 +1,11 @@
+{
+  "name": "rutaestudio-mvp",
+  "version": "2.0.0",
+  "private": true,
+  "description": "RutaEstudio: plan semanal de estudio según el horario laboral (PWA estática).",
+  "scripts": {
+    "test": "node tests/planner.test.js",
+    "start": "python3 -m http.server 8080"
+  },
+  "license": "UNLICENSED"
+}

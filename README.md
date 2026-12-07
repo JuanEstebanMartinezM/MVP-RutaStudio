@@ -48,16 +48,18 @@ Mejoras derivadas de la prueba con usuarios de la versión 1 (Tabla 22 del infor
 ## 3. Estructura de archivos
 
 ```
-mvp/
+MVP-RutaStudio/
 ├── index.html             Estructura, navegación y diálogos
 ├── styles.css             Estilos mobile-first e identidad visual
 ├── planner.js             Motor de planificación (lógica pura, también se usa en Node)
 ├── app.js                 Interfaz, almacenamiento, recordatorios, .ics, respaldo
 ├── manifest.webmanifest   Manifiesto PWA
+├── config.js              Enlaces editables (formulario de opinión, lista de espera, precio Premium)
 ├── sw.js                  Service worker (uso sin conexión)
 ├── icons/                 logo.svg, icon.svg, íconos PNG 192/512, maskable y apple-touch
-├── tests/planner.test.js  Pruebas del planificador (Node, sin dependencias)
+├── tests/planner.test.js  21 pruebas del planificador (Node, sin dependencias)
 ├── package.json           Scripts opcionales: npm test / npm start
+├── vercel.json            Cabeceras para un despliegue opcional en Vercel
 └── .nojekyll              Evita que GitHub Pages procese el sitio con Jekyll
 ```
 
@@ -75,7 +77,6 @@ mvp/
 No requiere instalación ni compilación. El service worker necesita `http://localhost` o `https`, así que conviene servir la carpeta:
 
 ```bash
-cd mvp
 python3 -m http.server 8080
 # abre http://localhost:8080
 ```
@@ -83,11 +84,16 @@ python3 -m http.server 8080
 Pruebas del planificador (Node 16 o superior, sin dependencias):
 
 ```bash
-cd mvp
-node tests/planner.test.js     # o: npm test
+node tests/planner.test.js     # o: npm test  → 21 pruebas correctas
 ```
 
-## 6. Despliegue en un servidor de pruebas (sitio estático)
+## 6. Publicación actual
+
+- **Servidor de pruebas (GitHub Pages):** https://juanestebanmartinezm.github.io/MVP-RutaStudio/
+- **Formulario de opinión (validación de la versión 2):** https://forms.gle/odDdY3fMY4wfEQeu6
+- **Lista de espera del plan Premium (COP 9.900 al mes):** https://forms.gle/dGNXmiWCyM4muitM7
+
+## 7. Despliegue en un servidor de pruebas (sitio estático)
 
 La carpeta `mvp/` es el sitio completo: no tiene backend ni paso de compilación. Todas las rutas son relativas, así que funciona en la raíz de un dominio o en una subcarpeta.
 
@@ -126,7 +132,7 @@ La carpeta `mvp/` es el sitio completo: no tiene backend ni paso de compilación
 ### Después de publicar
 
 - Abre la URL en el celular: el navegador ofrecerá **Instalar** o **Agregar a pantalla de inicio**.
-- Si publicas una versión nueva, cambia el nombre de la caché en `sw.js` (`const CACHE = 'rutaestudio-v1.0.1'`) para que los usuarios reciban los archivos actualizados.
+- Desde la versión 2 el service worker usa «red primero»: cada versión publicada llega de inmediato. Aun así, al publicar una versión nueva cambia el nombre de la caché en `sw.js` (`const CACHE = 'rutaestudio-v2.0.1'`) para limpiar la anterior.
 
 ## 7. Configuración
 
