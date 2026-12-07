@@ -1254,8 +1254,10 @@
     });
     if (!events.length) { toast('No hay bloques ni entregas para exportar.'); return; }
     download('rutaestudio-calendario.ics', icsCalendar('RutaEstudio · Plan de estudio', events), 'text/calendar;charset=utf-8');
-    toast('Listo: ' + plan.blocks.length + ' bloques de estudio y ' + (events.length - plan.blocks.length) + ' cierres en un solo archivo.');
-    if (showGuide) { $('#guia-resumen').textContent = 'Se descargó «rutaestudio-calendario.ics» con ' + plan.blocks.length + ' bloques y ' + (events.length - plan.blocks.length) + ' cierres. Ábrelo así:'; openDialog($('#dlg-calendario')); }
+    var nb = plan.blocks.length, nc = events.length - nb;
+    var resumen = nb + (nb === 1 ? ' bloque de estudio' : ' bloques de estudio') + ' y ' + nc + (nc === 1 ? ' cierre' : ' cierres');
+    toast('Listo: ' + resumen + ' en un solo archivo.');
+    if (showGuide) { $('#guia-resumen').textContent = 'Se descargó «rutaestudio-calendario.ics» con ' + resumen + '. Ábrelo así:'; openDialog($('#dlg-calendario')); }
   }
   function gcalLink(t) {
     var due = new Date(t.due).getTime(), s = subj(t.subjectId);
