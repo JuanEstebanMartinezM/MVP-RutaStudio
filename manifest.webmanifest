@@ -1,0 +1,24 @@
+{
+  "name": "RutaEstudio · Plan semanal de estudio",
+  "short_name": "RutaEstudio",
+  "description": "Convierte tus entregas en un plan semanal ajustado a tu horario laboral, con recordatorios y semáforo de riesgo por materia.",
+  "lang": "es-CO",
+  "dir": "ltr",
+  "start_url": "./index.html#/inicio",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F5F7FA",
+  "theme_color": "#1F3A5F",
+  "categories": ["education", "productivity"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ],
+  "shortcuts": [
+    { "name": "Nueva entrega", "url": "./index.html#/entregas", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Plan semanal", "url": "./index.html#/plan", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

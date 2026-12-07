@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="RutaEstudio">
+  <rect width="64" height="64" rx="14" fill="#1F3A5F"/>
+  <path d="M10 54 C 22 54, 18 42, 29 42 S 40 40, 43 33" fill="none" stroke="#FFFFFF" stroke-opacity=".35" stroke-width="7" stroke-linecap="round"/>
+  <path d="M10 54 C 22 54, 18 42, 29 42 S 40 40, 43 33" fill="none" stroke="#2BB3A3" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="0.1 6"/>
+  <path d="M44 36 C 44 36 33 26.5 33 19.5 a11 11 0 0 1 22 0 c0 7 -11 16.5 -11 16.5z" fill="#2BB3A3"/>
+  <circle cx="44" cy="19.5" r="7" fill="#FFFFFF"/>
+  <path d="M40.6 19.6 l2.4 2.5 l4.6 -5" fill="none" stroke="#1F3A5F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

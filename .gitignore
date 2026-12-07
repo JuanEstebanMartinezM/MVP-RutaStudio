@@ -1,0 +1,5 @@
+# Respaldos locales y artefactos no desplegables
+*.zip
+.vercel
+.DS_Store
+Thumbs.db

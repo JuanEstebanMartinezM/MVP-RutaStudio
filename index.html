@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>RutaEstudio · Tu plan semanal de estudio</title>
+  <meta name="description" content="RutaEstudio convierte tus entregas en un plan semanal ajustado a tu horario laboral, con recordatorios antes de que sea tarde y semáforo de riesgo por materia.">
+  <meta name="theme-color" content="#1F3A5F">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Saltar al contenido</a>
+
+  <header class="topbar" id="topbar">
+    <div class="topbar-inner">
+      <a href="#/inicio" class="brand" aria-label="RutaEstudio, ir al inicio">
+        <img src="icons/logo.svg" alt="RutaEstudio" width="156" height="38">
+      </a>
+      <nav class="nav" id="nav" aria-label="Navegación principal">
+        <a href="#/inicio" data-view="inicio">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+          <span>Inicio</span></a>
+        <a href="#/plan" data-view="plan">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2zM5 9h14v11H5zm2 2v3h4v-3z"/></svg>
+          <span>Plan</span></a>
+        <a href="#/entregas" data-view="entregas">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5zm9 1.5V8h3.5zM8 12v2h8v-2zm0 4v2h6v-2z"/></svg>
+          <span>Entregas</span></a>
+        <a href="#/horario" data-view="horario">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2a8 8 0 1 1 0 16 8 8 0 0 1 0-16zm-1 3v6l5 3 1-1.7-4-2.4V7z"/></svg>
+          <span>Horario</span></a>
+        <a href="#/perfil" data-view="perfil">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-4.4 0-8 2.2-8 5v2h16v-2c0-2.8-3.6-5-8-5z"/></svg>
+          <span>Perfil</span></a>
+      </nav>
+      <button type="button" class="btn btn-ghost btn-feedback" data-action="feedback">Danos tu opinión</button>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section id="view-bienvenida" class="view" hidden></section>
+    <section id="view-inicio" class="view" hidden></section>
+    <section id="view-plan" class="view" hidden></section>
+    <section id="view-entregas" class="view" hidden></section>
+    <section id="view-horario" class="view" hidden></section>
+    <section id="view-perfil" class="view" hidden></section>
+  </main>
+
+  <!-- Diálogo: nueva / editar entrega -->
+  <dialog id="dlg-entrega" aria-labelledby="dlg-entrega-titulo">
+    <form id="form-entrega" novalidate>
+      <div class="dlg-head">
+        <h2 id="dlg-entrega-titulo">Nueva entrega</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Cerrar">×</button>
+      </div>
+      <div class="dlg-body">
+        <input type="hidden" name="id">
+        <div class="field">
+          <label for="fe-materia">Materia</label>
+          <div class="row-inline">
+            <select id="fe-materia" name="subjectId" required></select>
+            <button type="button" class="btn btn-ghost btn-sm" data-action="materia-rapida">+ Materia</button>
+          </div>
+        </div>
+        <fieldset class="field">
+          <legend>Tipo</legend>
+          <div class="chips" id="fe-tipos" role="radiogroup"></div>
+        </fieldset>
+        <div class="field">
+          <label for="fe-titulo">Título</label>
+          <input id="fe-titulo" name="title" list="dl-titulos" autocomplete="off" required maxlength="120" placeholder="Ej.: Foro semana 5">
+          <datalist id="dl-titulos"></datalist>
+        </div>
+        <div class="field">
+          <span class="label" id="fe-cierre-lbl">Cierre</span>
+          <div class="row-2" role="group" aria-labelledby="fe-cierre-lbl">
+            <div><label for="fe-fecha" class="sr-only">Fecha de cierre</label><input id="fe-fecha" name="date" type="date" required></div>
+            <div><label for="fe-hora" class="sr-only">Hora de cierre</label><input id="fe-hora" name="time" type="time" value="23:55" required></div>
+          </div>
+          <p class="hint" id="fe-cierre-txt" aria-live="polite"></p>
+          <div class="chips chips-sm" id="fe-atajos" role="group" aria-label="Atajos de fecha"></div>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label for="fe-horas">Horas estimadas</label>
+            <input id="fe-horas" name="estHours" type="number" min="0.5" max="80" step="0.5" required inputmode="decimal">
+          </div>
+          <div class="field">
+            <label for="fe-invertidas">Horas ya invertidas</label>
+            <input id="fe-invertidas" name="spentHours" type="number" min="0" max="80" step="0.5" value="0" inputmode="decimal">
+          </div>
+        </div>
+        <div class="field check">
+          <input id="fe-completada" name="done" type="checkbox">
+          <label for="fe-completada">Ya la entregué (completada)</label>
+        </div>
+        <p class="form-error" id="fe-error" role="alert"></p>
+      </div>
+      <div class="dlg-foot">
+        <button type="button" class="btn btn-danger-ghost" id="fe-eliminar" hidden>Eliminar</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn btn-ghost" data-close>Cancelar</button>
+        <button type="submit" class="btn btn-primary">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Diálogo: materia -->
+  <dialog id="dlg-materia" aria-labelledby="dlg-materia-titulo">
+    <form id="form-materia" novalidate>
+      <div class="dlg-head">
+        <h2 id="dlg-materia-titulo">Nueva materia</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Cerrar">×</button>
+      </div>
+      <div class="dlg-body">
+        <input type="hidden" name="id">
+        <div class="field">
+          <label for="fm-nombre">Nombre de la materia</label>
+          <input id="fm-nombre" name="name" required maxlength="80" autocomplete="off" placeholder="Ej.: Estadística I">
+        </div>
+        <fieldset class="field">
+          <legend>Color</legend>
+          <div class="colors" id="fm-colores"></div>
+        </fieldset>
+        <p class="form-error" id="fm-error" role="alert"></p>
+      </div>
+      <div class="dlg-foot">
+        <button type="button" class="btn btn-danger-ghost" id="fm-eliminar" hidden>Eliminar</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn btn-ghost" data-close>Cancelar</button>
+        <button type="submit" class="btn btn-primary">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Diálogo: semana tipo -->
+  <dialog id="dlg-semana" aria-labelledby="dlg-semana-titulo">
+    <form id="form-semana" novalidate>
+      <div class="dlg-head">
+        <h2 id="dlg-semana-titulo">Agregar semana tipo</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Cerrar">×</button>
+      </div>
+      <div class="dlg-body">
+        <p class="muted">Crea de un clic las entregas que se repiten cada semana en una materia.</p>
+        <div class="field">
+          <label for="fs-materia">Materia</label>
+          <select id="fs-materia" name="subjectId" required></select>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label for="fs-inicio">Semana que empieza el</label>
+            <input id="fs-inicio" name="start" type="date" required>
+          </div>
+          <div class="field">
+            <label for="fs-semanas">Número de semanas</label>
+            <input id="fs-semanas" name="weeks" type="number" min="1" max="16" value="1" required>
+          </div>
+        </div>
+        <fieldset class="field">
+          <legend>Entregas de la semana</legend>
+          <div id="fs-items" class="template-items"></div>
+        </fieldset>
+        <p class="form-error" id="fs-error" role="alert"></p>
+      </div>
+      <div class="dlg-foot">
+        <span class="spacer"></span>
+        <button type="button" class="btn btn-ghost" data-close>Cancelar</button>
+        <button type="submit" class="btn btn-primary">Agregar entregas</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Diálogo: confirmación -->
+  <dialog id="dlg-confirm" aria-labelledby="dlg-confirm-titulo">
+    <form id="form-confirm">
+      <div class="dlg-head"><h2 id="dlg-confirm-titulo">¿Confirmas?</h2></div>
+      <div class="dlg-body"><p id="dlg-confirm-texto"></p></div>
+      <div class="dlg-foot">
+        <span class="spacer"></span>
+        <button type="button" class="btn btn-ghost" value="no" data-close>Cancelar</button>
+        <button type="submit" class="btn btn-danger" id="dlg-confirm-ok">Sí, continuar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <input type="file" id="file-import" accept="application/json,.json" hidden>
+
+  <noscript><p class="noscript">RutaEstudio necesita JavaScript activado para funcionar.</p></noscript>
+
+  <script src="planner.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
