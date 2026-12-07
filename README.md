@@ -134,12 +134,12 @@ La carpeta `mvp/` es el sitio completo: no tiene backend ni paso de compilación
 - Abre la URL en el celular: el navegador ofrecerá **Instalar** o **Agregar a pantalla de inicio**.
 - Desde la versión 2 el service worker usa «red primero»: cada versión publicada llega de inmediato. Aun así, al publicar una versión nueva cambia el nombre de la caché en `sw.js` (`const CACHE = 'rutaestudio-v2.0.1'`) para limpiar la anterior.
 
-## 7. Configuración
+## 8. Configuración
 
-- **Formulario de opinión:** en `app.js` cambia `var FEEDBACK_URL = '#';` por la URL de tu Google Forms o Microsoft Forms. Mientras sea `#`, el botón muestra un aviso de que el formulario se configurará pronto.
+- **Enlaces y precio:** edita `config.js` (se puede hacer desde GitHub con el ícono del lápiz): `FEEDBACK_URL` (botón «Danos tu opinión»), `WAITLIST_URL` (botón de la lista de espera Premium) y `PREMIUM_PRICE`. Si un enlace es `#`, el botón muestra un aviso de que se habilitará pronto.
 - **Parámetros del planificador:** en `planner.js`, objeto `DEFAULTS` (bloque mínimo y máximo, pausa entre bloques, margen de seguridad, traslado).
 
-## 8. Cómo funciona el algoritmo de planificación
+## 9. Cómo funciona el algoritmo de planificación
 
 1. Para cada día entre hoy y el último cierre pendiente calcula los **huecos libres**: la ventana de estudio (hora más temprana a más tardía) menos los turnos de trabajo, con su tiempo de traslado. Los turnos que cruzan la medianoche bloquean también la madrugada del día siguiente, y los cambios de una semana concreta reemplazan el horario base.
 2. Ordena los huecos de cada día poniendo primero la **franja preferida** (mañana, tarde o noche).
@@ -149,10 +149,10 @@ La carpeta `mvp/` es el sitio completo: no tiene backend ni paso de compilación
 6. Lo que aún no cabe se reporta como **rojo** con las horas faltantes y sugerencias: subir el máximo diario si hay tiempo libre bloqueado por el tope, ampliar la franja, ajustar la estimación o hablar con el tutor.
 7. El plan se recalcula cada vez que cambian las entregas, el horario o se marca un bloque como hecho.
 
-## 9. Limitaciones conocidas (MVP)
+## 10. Limitaciones conocidas (MVP)
 
 - Los datos viven en un solo navegador: no se sincronizan entre dispositivos (para eso se usa el respaldo JSON).
 - Las notificaciones del navegador solo funcionan mientras la app está abierta (no hay servidor de *push*). Para avisos garantizados se recomienda exportar el `.ics` al calendario.
-- **Los recordatorios por correo electrónico se planean para la versión 2** (requieren un backend de envío). El correo del perfil se guarda localmente para entonces.
+- **Los recordatorios por WhatsApp o correo y la sincronización entre dispositivos llegarán con el plan Premium** (requieren cuentas y un servidor). El correo del perfil se guarda localmente para entonces.
 - El formato de los campos nativos de fecha y hora (por ejemplo, «p. m.» o «PM») lo define el idioma del navegador; bajo el campo de fecha la app muestra siempre la fecha completa en formato colombiano.
 - El plan se calcula con la zona horaria del dispositivo.
